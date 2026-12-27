@@ -1,0 +1,26 @@
+name: Tracker4Mua
+options:
+  bundleIdPrefix: com.lql
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  Tracker4Mua:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Tracker4Mua
+      - path: Web
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lql.tracker4mua
+        PRODUCT_NAME: Tracker4Mua
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Tracker4Mua/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        SWIFT_VERSION: "5.0"
