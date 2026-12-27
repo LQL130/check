@@ -1,0 +1,134 @@
+name: Build Tracker4Mua IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Web bundle from root index.html
+        run: |
+          mkdir -p Web
+          cp index.html Web/index.html
+
+      - name: Generate AppIcon PNG (1024x1024)
+        run: |
+          mkdir -p Tracker4Mua/Assets.xcassets/AppIcon.appiconset
+          cat << 'EOF' > Tracker4Mua/Assets.xcassets/Contents.json
+          {
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+          cat << 'EOF' > Tracker4Mua/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images" : [
+              {
+                "filename" : "AppIcon.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+          swift - << 'SWIFT'
+          import AppKit
+          import CoreGraphics
+
+          let size = CGSize(width: 1024, height: 1024)
+          let rep = NSBitmapImageRep(
+              bitmapDataPlanes: nil,
+              pixelsWide: Int(size.width),
+              pixelsHigh: Int(size.height),
+              bitsPerSample: 8,
+              samplesPerPixel: 4,
+              hasAlpha: true,
+              isPlanar: false,
+              colorSpaceName: .deviceRGB,
+              bytesPerRow: 0,
+              bitsPerPixel: 0
+          )!
+          NSGraphicsContext.saveGraphicsState()
+          NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+          let ctx = NSGraphicsContext.current!.cgContext
+
+          // Warm espresso brown background (#2e1c11)
+          ctx.setFillColor(red: 46/255, green: 28/255, blue: 17/255, alpha: 1)
+          ctx.fill(CGRect(origin: .zero, size: size))
+
+          // Subtle radial autumn glow
+          ctx.setFillColor(red: 221/255, green: 160/255, blue: 91/255, alpha: 0.14)
+          ctx.fillEllipse(in: CGRect(x: 112, y: 112, width: 800, height: 800))
+
+          // Autumn leaf shape matching favicon (scaled 16x from 64x64, flipped for CG bottom-left origin)
+          let leaf = CGMutablePath()
+          leaf.move(to: CGPoint(x: 256, y: 320))
+          leaf.addCurve(to: CGPoint(x: 768, y: 768), control1: CGPoint(x: 320, y: 608), control2: CGPoint(x: 544, y: 768))
+          leaf.addCurve(to: CGPoint(x: 320, y: 256), control1: CGPoint(x: 768, y: 544), control2: CGPoint(x: 608, y: 320))
+          leaf.closeSubpath()
+          ctx.setFillColor(red: 221/255, green: 160/255, blue: 91/255, alpha: 1)
+          ctx.addPath(leaf)
+          ctx.fillPath()
+
+          // Leaf vein line
+          let vein = CGMutablePath()
+          vein.move(to: CGPoint(x: 288, y: 288))
+          vein.addLine(to: CGPoint(x: 672, y: 672))
+          ctx.setStrokeColor(red: 46/255, green: 28/255, blue: 17/255, alpha: 1)
+          ctx.setLineWidth(48)
+          ctx.setLineCap(.round)
+          ctx.addPath(vein)
+          ctx.strokePath()
+
+          NSGraphicsContext.restoreGraphicsState()
+          let pngData = rep.representation(using: .png, properties: [:])!
+          try pngData.write(to: URL(fileURLWithPath: "Tracker4Mua/Assets.xcassets/AppIcon.appiconset/AppIcon.png"))
+          SWIFT
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project Tracker4Mua.xcodeproj \
+            -scheme Tracker4Mua \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Verify and package Tracker4Mua.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Tracker4Mua.app Payload/Tracker4Mua.app
+          echo "=== Info.plist check ==="
+          plutil -p Payload/Tracker4Mua.app/Info.plist | grep -E "CFBundleIdentifier|CFBundleExecutable|CFBundleDisplayName"
+          test -f Payload/Tracker4Mua.app/Tracker4Mua
+          test -f Payload/Tracker4Mua.app/Web/index.html
+          zip -r Tracker4Mua.ipa Payload
+
+      - name: Upload Tracker4Mua.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tracker4Mua-IPA
+          path: Tracker4Mua.ipa
