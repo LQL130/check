@@ -1945,6 +1945,121 @@ body.fOn { overflow: hidden; }
   color: var(--mute);
 }
 
+/* UTH Event Notifications Inbox */
+.uth-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--red, #eb6b5e);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+.uth-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.uth-head h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.uth-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.uth-list {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.uth-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--card-soft);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brown);
+  transition: transform .15s ease, border-color .15s ease;
+}
+.uth-item.unread {
+  background: var(--card-solid);
+  border-color: var(--line-strong);
+}
+.uth-item.t-success { border-left-color: var(--ok, #69c394); }
+.uth-item.t-slot { border-left-color: #26a69a; }
+.uth-item.t-warn { border-left-color: var(--yel, #ecc05b); }
+.uth-item.t-err { border-left-color: var(--red, #eb6b5e); }
+.uth-item-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.uth-item-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.uth-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.uth-item.t-success .uth-tag { background: rgba(105, 195, 148, .18); color: var(--ok, #69c394); border-color: rgba(105, 195, 148, .35); }
+.uth-item.t-slot .uth-tag { background: rgba(38, 166, 154, .18); color: #26a69a; border-color: rgba(38, 166, 154, .35); }
+.uth-item.t-warn .uth-tag { background: rgba(236, 192, 91, .18); color: var(--yel, #ecc05b); border-color: rgba(236, 192, 91, .35); }
+.uth-item.t-err .uth-tag { background: rgba(235, 107, 94, .18); color: var(--red, #eb6b5e); border-color: rgba(235, 107, 94, .35); }
+.uth-title {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--ink);
+  word-break: break-word;
+}
+.uth-meta {
+  font-size: 12px;
+  color: var(--mute);
+  line-height: 1.45;
+  word-break: break-word;
+}
+.uth-item-btns {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.uth-item-btns button, .uth-item-btns a {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  border-radius: 999px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fg-vistarail *, .trail span, .wk, .hop, .pfp .pfw .hc { transition: none !important; animation: none !important; }
 }
@@ -2001,6 +2116,10 @@ body.fOn { overflow: hidden; }
       <button type="button" class="glass-pill" id="syncPill" onclick="onSyncPillClick()" title="Trạng thái đồng bộ GitHub">
         <i class="sync-dot" id="syncDot"></i>
         <span id="st">Chỉ lưu trên máy</span>
+      </button>
+      <button type="button" class="glass-pill" id="uthAlertPill" onclick="openUthInbox()" title="Hộp thông báo Sự kiện UTH">
+        <span>🔔 UTH</span>
+        <b class="uth-count" id="uthUnreadCount" hidden>0</b>
       </button>
       <button type="button" class="glass-pill" onclick="cycleVista()" title="Đổi ảnh nền khác trong mùa">
         <span>Đổi ảnh</span>
@@ -2093,6 +2212,7 @@ body.fOn { overflow: hidden; }
       </section>
 
       <div class="stats" id="stats"></div>
+      <section id="uthInbox" class="g" hidden></section>
       <section id="todayHab" class="g"></section>
       <section id="queen"></section>
       <section class="g" id="sw"></section>
@@ -2555,7 +2675,8 @@ function defaultState() {
       { id: 's2', a: '09:00', b: '11:00', ua: 1 },
       { id: 's3', a: '13:00', b: '15:00', ua: 1 }
     ],
-    _del: { t: {}, h: {}, tl: {}, sl: {} },
+    uthAlerts: [],
+    _del: { t: {}, h: {}, tl: {}, sl: {}, ua: {} },
     _logTs: {},
     _meta: { updatedAt: 0, deviceId: DEVICE_ID, rev: 0 }
   };
@@ -2571,14 +2692,15 @@ function normalizeState(raw) {
   if (!Array.isArray(s.habits)) s.habits = [];
   if (!Array.isArray(s.slots)) s.slots = base.slots;
   if (!Array.isArray(s.tl)) s.tl = [];
+  if (!Array.isArray(s.uthAlerts)) s.uthAlerts = [];
   if (!s.sched || typeof s.sched !== 'object') s.sched = {};
   if (!s.log || typeof s.log !== 'object') s.log = {};
   if (!s.lm || typeof s.lm !== 'object') s.lm = {};
   if (!s.col || typeof s.col !== 'object') s.col = {};
   if (typeof s.notes !== 'string') s.notes = '';
   if (!s.notesUa) s.notesUa = 0;
-  if (!s._del || typeof s._del !== 'object') s._del = { t: {}, h: {}, tl: {}, sl: {} };
-  ['t', 'h', 'tl', 'sl'].forEach(k => { if (!s._del[k]) s._del[k] = {}; });
+  if (!s._del || typeof s._del !== 'object') s._del = { t: {}, h: {}, tl: {}, sl: {}, ua: {} };
+  ['t', 'h', 'tl', 'sl', 'ua'].forEach(k => { if (!s._del[k]) s._del[k] = {}; });
   if (!s._logTs || typeof s._logTs !== 'object') s._logTs = {};
   if (!s._meta || typeof s._meta !== 'object') s._meta = { updatedAt: 0, deviceId: DEVICE_ID, rev: 0 };
   return s;
@@ -2657,7 +2779,7 @@ function mergeStates(local, remote) {
   const out = defaultState();
 
   // Merge tombstone maps (keep latest deletion timestamp)
-  ['t', 'h', 'tl', 'sl'].forEach(k => {
+  ['t', 'h', 'tl', 'sl', 'ua'].forEach(k => {
     const allKeys = new Set([...Object.keys(L._del[k]), ...Object.keys(R._del[k])]);
     allKeys.forEach(id => { out._del[k][id] = Math.max(L._del[k][id] || 0, R._del[k][id] || 0); });
   });
@@ -2667,6 +2789,9 @@ function mergeStates(local, remote) {
   out.tl = mergeById(L.tl, R.tl, out._del.tl);
   out.slots = mergeById(L.slots, R.slots, out._del.sl).sort((a, b) => (a.a || '').localeCompare(b.a || ''));
   if (!out.slots.length) out.slots = defaultState().slots;
+  out.uthAlerts = mergeById(L.uthAlerts, R.uthAlerts, out._del.ua)
+    .sort((a, b) => (b.ts || b.ua || 0) - (a.ts || a.ua || 0))
+    .slice(0, 80);
 
   // Schedule, collapsed sections, UI & notes
   const lNewer = (L._meta.updatedAt || 0) >= (R._meta.updatedAt || 0);
@@ -2764,10 +2889,12 @@ async function syncNow(mode = 'auto') {
         S = normalizeState(remote);
         try { localStorage.setItem('trk', JSON.stringify(S)); } catch (e) {}
         render();
+        checkIncomingUthAlerts();
       } else if (dirty || rTime !== lTime) {
         S = mergeStates(S, remote);
         try { localStorage.setItem('trk', JSON.stringify(S)); } catch (e) {}
         render();
+        checkIncomingUthAlerts();
         shouldPush = true;
       }
     } else if (!remote) {
@@ -3239,7 +3366,7 @@ function render() {
       + `<td class="h"><button class="x" onclick="delSlot('${s.id}')">${pd === s.id ? 'Xóa?' : '✕'}</button></td></tr>`;
   }
   $('#tt').innerHTML = h + '</table>';
-  renderTodayHabits(); renderNotes(); tl(); renderHabits(); tree(); queen(); weather(o); siege(o); zoomR(); cdTick(); stats(); hm(); focusR(); swUpd(); pf(); lfInit();
+  renderUthInbox(); renderTodayHabits(); renderNotes(); tl(); renderHabits(); tree(); queen(); weather(o); siege(o); zoomR(); cdTick(); stats(); hm(); focusR(); swUpd(); pf(); lfInit();
 }
 
 const sortSlots = () => S.slots.sort((x, y) => (x.a || '').localeCompare(y.a || ''));
@@ -4159,6 +4286,279 @@ function renderHabits() {
   $('#adv').hidden = false;
   $('#adv').innerHTML = `<b>Mức hoàn thành 7 ngày: ${avg}%</b><br>${msg}<br>Thói quen cần chú ý nhất: <b>${esc(low.name)}</b> (${rate(low)}/7 ngày).`;
 }
+
+/* =========================================================
+   UTH EVENT NOTIFICATIONS INBOX & EXTENSION / GIST BRIDGE
+   ========================================================= */
+let uthInboxForcedOpen = false;
+
+function getSeenUthIds() {
+  try { return new Set(JSON.parse(localStorage.getItem('trkUthSeen') || '[]')); }
+  catch (e) { return new Set(); }
+}
+function saveSeenUthIds(set) {
+  try { localStorage.setItem('trkUthSeen', JSON.stringify([...set].slice(-200))); } catch (e) {}
+}
+
+function uthAlertMeta(type) {
+  const map = {
+    register_success: { label: 'Đăng ký thành công', cls: 't-success', urgent: false },
+    slot_found: { label: 'Có chỗ trống', cls: 't-slot', urgent: false },
+    new_event: { label: 'Sự kiện mới', cls: 't-slot', urgent: false },
+    reminder: { label: 'Sắp mở đăng ký', cls: 't-warn', urgent: false },
+    auth_expired: { label: 'Hết phiên UTH', cls: 't-err', urgent: true },
+    camp_stopped: { label: 'Dừng Camping', cls: 't-warn', urgent: false },
+    register_failed: { label: 'Cần kiểm tra', cls: 't-err', urgent: true },
+    test: { label: 'Kết nối OK', cls: 't-success', urgent: false }
+  };
+  return map[type] || { label: 'Sự kiện UTH', cls: '', urgent: false };
+}
+
+function safeExternalUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+}
+
+function fireUthLeafNotification(alertItem) {
+  const meta = uthAlertMeta(alertItem.type);
+  const t = new Date(alertItem.ts || Date.now()).toLocaleTimeString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  });
+  notify(
+    { a: alertItem.body ? `${t} · ${alertItem.body.slice(0, 72)}` : `Lúc ${t}` },
+    alertItem.title || 'Thông báo sự kiện UTH',
+    meta.label,
+    meta.urgent ? 'red' : '',
+    false
+  );
+}
+
+function checkIncomingUthAlerts() {
+  const alerts = Array.isArray(S.uthAlerts) ? S.uthAlerts : [];
+  if (!alerts.length) return;
+  const seen = getSeenUthIds();
+  const newlyArrived = alerts.filter(a => a && a.id && !a.read && !seen.has(a.id));
+  if (!newlyArrived.length) return;
+
+  newlyArrived.slice(0, 3).forEach(a => fireUthLeafNotification(a));
+  newlyArrived.forEach(a => seen.add(a.id));
+  saveSeenUthIds(seen);
+}
+
+function receiveUthAlert(rawAlert, opts = {}) {
+  if (!rawAlert || !rawAlert.title) return null;
+  const now = Date.now();
+  const id = String(rawAlert.id || ('uth_' + uid()));
+  const item = {
+    id,
+    type: rawAlert.type || 'new_event',
+    title: String(rawAlert.title).trim(),
+    body: String(rawAlert.body || '').trim(),
+    url: safeExternalUrl(rawAlert.url),
+    eventId: String(rawAlert.eventId || ''),
+    ts: Number(rawAlert.ts || rawAlert.timestamp || now),
+    read: false,
+    ua: now
+  };
+
+  if (!Array.isArray(S.uthAlerts)) S.uthAlerts = [];
+  const idx = S.uthAlerts.findIndex(x => x.id === id);
+  if (idx >= 0) S.uthAlerts[idx] = { ...S.uthAlerts[idx], ...item };
+  else S.uthAlerts.unshift(item);
+  S.uthAlerts = S.uthAlerts.slice(0, 80);
+
+  if (opts.autoCreateTask && (item.type === 'new_event' || item.type === 'reminder' || item.type === 'slot_found')) {
+    const exists = S.tasks.some(t => (item.url && t.link === item.url) || t.name === item.title);
+    if (!exists) {
+      S.tasks.unshift({
+        id: uid(),
+        name: item.title,
+        type: 'Sự kiện UTH',
+        pri: item.type === 'slot_found' ? 'Cao' : 'Vừa',
+        status: 'Chưa làm',
+        due: rawAlert.due || '',
+        rm: 15,
+        link: item.url || '',
+        todos: [{ t: 'Kiểm tra / đăng ký trên Portal UTH', d: false }],
+        ua: now
+      });
+    }
+  }
+
+  const seen = getSeenUthIds();
+  seen.add(id);
+  saveSeenUthIds(seen);
+
+  save();
+  render();
+  fireUthLeafNotification(item);
+  return item;
+}
+
+function openUthInbox() {
+  uthInboxForcedOpen = true;
+  go(1);
+  renderUthInbox();
+  const box = $('#uthInbox');
+  if (box) {
+    box.hidden = false;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function markUthAlertRead(id) {
+  const a = (S.uthAlerts || []).find(x => x.id === id);
+  if (!a) return;
+  a.read = true;
+  a.ua = Date.now();
+  save();
+  render();
+}
+
+function markAllUthAlertsRead() {
+  const now = Date.now();
+  (S.uthAlerts || []).forEach(a => { a.read = true; a.ua = now; });
+  save();
+  render();
+}
+
+function delUthAlert(id) {
+  S.uthAlerts = (S.uthAlerts || []).filter(x => x.id !== id);
+  S._del.ua = S._del.ua || {};
+  S._del.ua[id] = Date.now();
+  save();
+  render();
+}
+
+function clearReadUthAlerts() {
+  const now = Date.now();
+  S._del.ua = S._del.ua || {};
+  (S.uthAlerts || []).forEach(a => { if (a.read) S._del.ua[a.id] = now; });
+  S.uthAlerts = (S.uthAlerts || []).filter(a => !a.read);
+  save();
+  render();
+}
+
+function uthAlertToTask(id) {
+  const a = (S.uthAlerts || []).find(x => x.id === id);
+  if (!a) return;
+  S.tasks.unshift({
+    id: uid(),
+    name: a.title,
+    type: 'Sự kiện UTH',
+    pri: 'Cao',
+    status: 'Chưa làm',
+    due: '',
+    rm: 15,
+    link: a.url || '',
+    todos: [{ t: 'Mở trang Portal UTH kiểm tra / đăng ký', d: false }],
+    ua: Date.now()
+  });
+  a.read = true;
+  a.ua = Date.now();
+  save();
+  render();
+  toast('Đã thêm sự kiện UTH vào Danh sách công việc', () => {});
+}
+
+function renderUthInbox() {
+  const alerts = Array.isArray(S.uthAlerts) ? S.uthAlerts : [];
+  const unread = alerts.filter(a => !a.read).length;
+
+  const badge = $('#uthUnreadCount');
+  if (badge) {
+    badge.textContent = unread > 99 ? '99+' : String(unread);
+    badge.hidden = unread === 0;
+  }
+
+  const box = $('#uthInbox');
+  if (!box) return;
+
+  if (!alerts.length && !uthInboxForcedOpen) {
+    box.hidden = true;
+    return;
+  }
+
+  box.hidden = false;
+  const rows = alerts.length
+    ? alerts.map(a => {
+        const meta = uthAlertMeta(a.type);
+        const timeStr = new Date(a.ts || a.ua || Date.now()).toLocaleString('vi-VN', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+        const linkBtn = a.url
+          ? `<a class="x" href="${esc(a.url)}" target="_blank" rel="noopener">Mở UTH ↗</a>`
+          : '';
+        const readBtn = a.read
+          ? ''
+          : `<button type="button" class="x" onclick="markUthAlertRead('${esc(a.id)}')">Đã đọc</button>`;
+        return `<div class="uth-item ${meta.cls} ${a.read ? '' : 'unread'}">
+          <div class="uth-item-body">
+            <div class="uth-item-top">
+              <span class="uth-tag">${esc(meta.label)}</span>
+              <span class="uth-title">${esc(a.title)}</span>
+            </div>
+            <div class="uth-meta">${esc(timeStr)}${a.body ? ' · ' + esc(a.body) : ''}</div>
+          </div>
+          <div class="uth-item-btns">
+            ${linkBtn}
+            <button type="button" class="x" onclick="uthAlertToTask('${esc(a.id)}')">+ Việc</button>
+            ${readBtn}
+            <button type="button" class="x" onclick="delUthAlert('${esc(a.id)}')" title="Xóa">✕</button>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty"><span>Chưa có thông báo sự kiện UTH nào. Mở tiện ích <b>UTH Event Registrar</b> → tab <b>Thông báo sự kiện</b> → bật đồng bộ vào Checker (hoặc dán Mã ghép nối Gist) để nhận tin tức thì tại đây và trên điện thoại!</span></div>';
+
+  box.innerHTML = `<div class="uth-head">
+      <h2>🔔 Thông báo Sự kiện UTH ${unread ? `<span class="uth-count">${unread}</span>` : ''}</h2>
+      <div class="uth-actions">
+        ${unread ? '<button type="button" class="x" onclick="markAllUthAlertsRead()">Đọc tất cả</button>' : ''}
+        ${alerts.some(a => a.read) ? '<button type="button" class="x" onclick="clearReadUthAlerts()">Xóa đã đọc</button>' : ''}
+        ${!alerts.length ? '<button type="button" class="x" onclick="uthInboxForcedOpen=false;renderUthInbox()">Ẩn</button>' : ''}
+      </div>
+    </div>
+    <div class="uth-list">${rows}</div>`;
+}
+
+// Live Bridge with UTH Event Registrar Chrome Extension (when opened in Chrome)
+window.addEventListener('message', (event) => {
+  if (event.source !== window) return;
+  const msg = event.data;
+  if (!msg || msg.channel !== 'UTH_CHECKER_BRIDGE' || msg.direction !== 'TO_CHECKER') return;
+
+  if (msg.type === 'UTH_PUSH_ALERT') {
+    const saved = receiveUthAlert(msg.payload?.alert, {
+      autoCreateTask: Boolean(msg.payload?.autoCreateTask)
+    });
+    window.postMessage({
+      channel: 'UTH_CHECKER_BRIDGE',
+      direction: 'FROM_CHECKER',
+      type: 'UTH_PUSH_ACK',
+      requestId: msg.requestId,
+      ok: Boolean(saved)
+    }, '*');
+  } else if (msg.type === 'UTH_REQUEST_SYNC_CFG') {
+    const cfg = getSyncCfg();
+    window.postMessage({
+      channel: 'UTH_CHECKER_BRIDGE',
+      direction: 'FROM_CHECKER',
+      type: 'UTH_SYNC_CFG_REPLY',
+      requestId: msg.requestId,
+      ok: true,
+      hasGist: Boolean(cfg.token && cfg.gistId),
+      token: cfg.token || '',
+      gistId: cfg.gistId || ''
+    }, '*');
+  }
+});
 
 /* =========================================================
    BOOT & AUTO-SYNC HOOKS
