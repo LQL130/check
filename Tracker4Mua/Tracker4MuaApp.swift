@@ -11,7 +11,6 @@ struct Tracker4MuaApp: App {
         WindowGroup {
             ContentView()
                 .ignoresSafeArea()
-                .preferredColorScheme(.dark)
         }
     }
 }
@@ -27,14 +26,14 @@ final class NotificationManager {
                 id: "tracker-morning-08h",
                 hour: 8,
                 minute: 0,
-                title: "🍂 Tracker 4 Mùa — Khởi đầu ngày mới",
-                body: "Xem thời khóa biểu và mục tiêu hôm nay để giữ chuỗi thói quen nhé!"
+                title: "Check — Bắt đầu ngày mới",
+                body: "Xem lịch học, mục tiêu hôm nay và giữ chuỗi thói quen nhé!"
             )
             self.scheduleReminder(
                 id: "tracker-evening-21h",
                 hour: 21,
                 minute: 0,
-                title: "🌙 Tracker 4 Mùa — Tổng kết cuối ngày",
+                title: "Check — Tổng kết cuối ngày",
                 body: "Đánh dấu công việc & thói quen đã hoàn thành trong hôm nay."
             )
         }
