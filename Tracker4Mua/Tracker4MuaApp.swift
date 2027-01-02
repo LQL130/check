@@ -11,7 +11,6 @@ struct Tracker4MuaApp: App {
         WindowGroup {
             ContentView()
                 .ignoresSafeArea()
-                .preferredColorScheme(.dark)
         }
     }
 }
