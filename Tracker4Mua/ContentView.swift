@@ -1,11 +1,10 @@
 import SwiftUI
-import UIKit
 import WebKit
 
 struct ContentView: View {
     var body: some View {
         TrackerWebView()
-            .background(Color(.systemBackground).ignoresSafeArea())
+            .background(Color(red: 24/255, green: 17/255, blue: 12/255))
     }
 }
 
@@ -25,10 +24,11 @@ struct TrackerWebView: UIViewRepresentable {
         webView.scrollView.bounces = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.isOpaque = false
-        webView.backgroundColor = .clear
+        webView.backgroundColor = UIColor(red: 24/255, green: 17/255, blue: 12/255, alpha: 1)
 
-        if let htmlURL = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web")
-            ?? Bundle.main.url(forResource: "index", withExtension: "html") {
+        if let htmlURL = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
+            webView.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
+        } else if let htmlURL = Bundle.main.url(forResource: "index", withExtension: "html") {
             webView.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
         }
 
@@ -40,25 +40,11 @@ struct TrackerWebView: UIViewRepresentable {
     final class Coordinator: NSObject, WKUIDelegate, WKNavigationDelegate {
         func webView(
             _ webView: WKWebView,
-            createWebViewWith configuration: WKWebViewConfiguration,
-            for navigationAction: WKNavigationAction,
-            windowFeatures: WKWindowFeatures
-        ) -> WKWebView? {
-            if let url = navigationAction.request.url,
-               let scheme = url.scheme?.lowercased(),
-               (scheme == "http" || scheme == "https") {
-                UIApplication.shared.open(url)
-            }
-            return nil
-        }
-
-        func webView(
-            _ webView: WKWebView,
             runJavaScriptAlertPanelWithMessage message: String,
             initiatedByFrame frame: WKFrameInfo,
             completionHandler: @escaping () -> Void
         ) {
-            let alert = UIAlertController(title: "Check", message: message, preferredStyle: .alert)
+            let alert = UIAlertController(title: "Tracker 4 Mùa", message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Đóng", style: .default) { _ in completionHandler() })
             presentAlert(alert)
         }
@@ -69,7 +55,7 @@ struct TrackerWebView: UIViewRepresentable {
             initiatedByFrame frame: WKFrameInfo,
             completionHandler: @escaping (Bool) -> Void
         ) {
-            let alert = UIAlertController(title: "Check", message: message, preferredStyle: .alert)
+            let alert = UIAlertController(title: "Tracker 4 Mùa", message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Hủy", style: .cancel) { _ in completionHandler(false) })
             alert.addAction(UIAlertAction(title: "Đồng ý", style: .default) { _ in completionHandler(true) })
             presentAlert(alert)
@@ -82,7 +68,7 @@ struct TrackerWebView: UIViewRepresentable {
             initiatedByFrame frame: WKFrameInfo,
             completionHandler: @escaping (String?) -> Void
         ) {
-            let alert = UIAlertController(title: "Check", message: prompt, preferredStyle: .alert)
+            let alert = UIAlertController(title: "Tracker 4 Mùa", message: prompt, preferredStyle: .alert)
             alert.addTextField { tf in
                 tf.text = defaultText
             }
